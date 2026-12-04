@@ -60,7 +60,7 @@ jhipster:
     allowed-origin-patterns: 'https://*.githubpreview.dev'
     allowed-methods: '*'
     allowed-headers: '*'
-    exposed-headers: 'Authorization,Link,X-Total-Count,X-${jhipster.clientApp.name}-alert,X-${jhipster.clientApp.name}-error,X-${jhipster.clientApp.name}-params'
+    exposed-headers: 'Authorization,Link,X-Total-Count,X-${jhipster.clientApp.name:jhipsterMongodbSampleApplication}-alert,X-${jhipster.clientApp.name:jhipsterMongodbSampleApplication}-error,X-${jhipster.clientApp.name:jhipsterMongodbSampleApplication}-params'
     allow-credentials: true
     max-age: 1800
   security:
@@ -72,7 +72,7 @@ jhipster:
   mail: # specific JHipster mail property, for standard properties see MailProperties
     base-url: http://127.0.0.1:8080
   logging:
-    use-json-format: false # By default, logs are not in Json format
+    use-json-format: false # By default, logs are not in JSON format
     logstash: # Forward logs to logstash over a socket, used by LoggingConfiguration
       enabled: false
       host: localhost

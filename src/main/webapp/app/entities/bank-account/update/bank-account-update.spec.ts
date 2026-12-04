@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { HttpErrorResponse } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { submit } from '@angular/forms/signals';
 import { ActivatedRoute } from '@angular/router';
 
 import { provideTranslateService } from '@ngx-translate/core';
 import { Subject, from, of } from 'rxjs';
 
 import { IBankAccount } from '../bank-account.model';
+import { sampleWithRequiredData } from '../bank-account.test-samples';
 import { BankAccountService } from '../service/bank-account.service';
 
 import { BankAccountFormService } from './bank-account-form.service';
@@ -53,6 +56,33 @@ describe('BankAccount Management Update Component', () => {
   });
 
   describe('save', () => {
+    it('should mark the fields of an invalid form instead of saving it', async () => {
+      // GIVEN
+      vi.spyOn(comp, 'save');
+      activatedRoute.data = of({ bankAccount: null });
+      comp.ngOnInit();
+
+      // WHEN
+      await submit(comp.editForm);
+
+      // THEN
+      expect(comp.editForm().touched()).toBe(true);
+      expect(comp.save).not.toHaveBeenCalled();
+    });
+
+    it('should save a valid submitted form', async () => {
+      // GIVEN
+      vi.spyOn(comp, 'save').mockResolvedValue(undefined);
+      activatedRoute.data = of({ bankAccount: sampleWithRequiredData });
+      comp.ngOnInit();
+
+      // WHEN
+      await submit(comp.editForm);
+
+      // THEN
+      expect(comp.save).toHaveBeenCalled();
+    });
+
     it('should call update service on save for existing entity', () => {
       // GIVEN
       const saveSubject = new Subject<IBankAccount>();
@@ -65,7 +95,6 @@ describe('BankAccount Management Update Component', () => {
 
       // WHEN
       comp.save();
-      expect(comp.isSaving()).toEqual(true);
       saveSubject.next(bankAccount);
       saveSubject.complete();
 
@@ -73,7 +102,6 @@ describe('BankAccount Management Update Component', () => {
       expect(bankAccountFormService.getBankAccount).toHaveBeenCalled();
       expect(comp.previousState).toHaveBeenCalled();
       expect(bankAccountService.update).toHaveBeenCalledWith(expect.objectContaining(bankAccount));
-      expect(comp.isSaving()).toEqual(false);
     });
 
     it('should call create service on save for new entity', () => {
@@ -88,18 +116,32 @@ describe('BankAccount Management Update Component', () => {
 
       // WHEN
       comp.save();
-      expect(comp.isSaving()).toEqual(true);
       saveSubject.next(bankAccount);
       saveSubject.complete();
 
       // THEN
       expect(bankAccountFormService.getBankAccount).toHaveBeenCalled();
       expect(bankAccountService.create).toHaveBeenCalled();
-      expect(comp.isSaving()).toEqual(false);
       expect(comp.previousState).toHaveBeenCalled();
     });
 
-    it('should set isSaving to false on error', () => {
+    it('should resolve the submission when the service completes without a value', async () => {
+      // GIVEN
+      const saveSubject = new Subject<IBankAccount>();
+      vi.spyOn(bankAccountFormService, 'getBankAccount').mockReturnValue({ id: null });
+      vi.spyOn(bankAccountService, 'create').mockReturnValue(saveSubject);
+      activatedRoute.data = of({ bankAccount: null });
+      comp.ngOnInit();
+
+      // WHEN
+      const result = comp.save();
+      saveSubject.complete();
+
+      // THEN
+      expect(await result).toBeUndefined();
+    });
+
+    it('should not go back on error', () => {
       // GIVEN
       const saveSubject = new Subject<IBankAccount>();
       const bankAccount = { id: 'bba7d6f3-2a08-400a-a80f-840fdb3798bd' };
@@ -110,13 +152,56 @@ describe('BankAccount Management Update Component', () => {
 
       // WHEN
       comp.save();
-      expect(comp.isSaving()).toEqual(true);
       saveSubject.error('This is an error!');
 
       // THEN
       expect(bankAccountService.update).toHaveBeenCalled();
-      expect(comp.isSaving()).toEqual(false);
       expect(comp.previousState).not.toHaveBeenCalled();
+    });
+
+    it('should mark the fields the server refused', async () => {
+      // GIVEN
+      const saveSubject = new Subject<IBankAccount>();
+      vi.spyOn(bankAccountFormService, 'getBankAccount').mockReturnValue({ id: null });
+      vi.spyOn(bankAccountService, 'create').mockReturnValue(saveSubject);
+      activatedRoute.data = of({ bankAccount: null });
+      comp.ngOnInit();
+
+      // WHEN
+      const result = comp.save();
+      saveSubject.error(
+        new HttpErrorResponse({
+          status: 400,
+          error: {
+            type: 'https://www.jhipster.tech/problem/constraint-violation',
+            message: 'error.validation',
+            fieldErrors: [
+              { objectName: 'bankAccount', field: 'name', message: 'is refused', code: 'Refused' },
+              { objectName: 'bankAccount', field: 'id', message: 'is refused', code: 'Refused' },
+              { objectName: 'bankAccount', field: 'notAField', message: 'is refused', code: 'Refused' },
+            ],
+          },
+        }),
+      );
+
+      // THEN
+      expect(await result).toEqual([expect.objectContaining({ kind: 'server', message: 'is refused', fieldTree: comp.editForm.name })]);
+    });
+
+    it('should mark no field for an error without field errors', async () => {
+      // GIVEN
+      const saveSubject = new Subject<IBankAccount>();
+      vi.spyOn(bankAccountFormService, 'getBankAccount').mockReturnValue({ id: null });
+      vi.spyOn(bankAccountService, 'create').mockReturnValue(saveSubject);
+      activatedRoute.data = of({ bankAccount: null });
+      comp.ngOnInit();
+
+      // WHEN
+      const result = comp.save();
+      saveSubject.error(new HttpErrorResponse({ status: 500, error: null }));
+
+      // THEN
+      expect(await result).toBeUndefined();
     });
   });
 });

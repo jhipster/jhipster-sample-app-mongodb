@@ -38,6 +38,7 @@ public class User extends AbstractAuditingEntity<String> implements Serializable
     @JsonIgnore
     @NotNull
     @Size(min = 60, max = 60)
+    @NotSortable
     private String password;
 
     @Size(max = 50)
@@ -49,7 +50,7 @@ public class User extends AbstractAuditingEntity<String> implements Serializable
     private String lastName;
 
     @Email
-    @Size(min = 5, max = 254)
+    @Size(min = 5, max = 191)
     @Indexed
     private String email;
 
@@ -61,19 +62,23 @@ public class User extends AbstractAuditingEntity<String> implements Serializable
 
     @Size(max = 256)
     @Field("image_url")
+    @NotSortable
     private String imageUrl;
 
     @Size(max = 20)
     @Field("activation_key")
     @JsonIgnore
+    @NotSortable
     private String activationKey;
 
     @Size(max = 20)
     @Field("reset_key")
     @JsonIgnore
+    @NotSortable
     private String resetKey;
 
     @Field("reset_date")
+    @NotSortable
     private Instant resetDate = null;
 
     @JsonIgnore

@@ -44,10 +44,7 @@ public class Authority implements Serializable {
         if (this == o) {
             return true;
         }
-        if (!(o instanceof Authority)) {
-            return false;
-        }
-        return getName() != null && getName().equals(((Authority) o).getName());
+        return o instanceof Authority other && getName() != null && getName().equals(other.getName());
     }
 
     @Override

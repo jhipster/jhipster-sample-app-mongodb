@@ -31,10 +31,10 @@ describe('BankAccount Management Delete Component', () => {
       vi.spyOn(mockActiveModal, 'close');
 
       // WHEN
-      comp.confirmDelete('ABC');
+      comp.confirmDelete('bba7d6f3-2a08-400a-a80f-840fdb3798bd');
 
       // THEN
-      expect(service.delete).toHaveBeenCalledWith('ABC');
+      expect(service.delete).toHaveBeenCalledWith('bba7d6f3-2a08-400a-a80f-840fdb3798bd');
       expect(mockActiveModal.close).toHaveBeenCalledWith('deleted');
     });
   });
